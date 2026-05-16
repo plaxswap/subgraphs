@@ -1,4 +1,4 @@
-type Team @entity {
+type Team @entity(immutable: false) {
     id: ID!
 
     name: String!
@@ -17,7 +17,7 @@ type Team @entity {
     points: [Point!]! @derivedFrom(field: "team")
 }
 
-type User @entity {
+type User @entity(immutable: false) {
     id: ID! # address
 
     internalId: BigInt! # auto increment
@@ -41,7 +41,7 @@ type User @entity {
     tokenId: BigInt
 }
 
-type Point @entity {
+type Point @entity(immutable: false) {
     id: ID! # address/teamId + campaignId
 
     # Use optionnal dependecy to avoid having to `.concat` each point(s).
@@ -59,7 +59,7 @@ type Point @entity {
     timestamp: BigInt!
 }
 
-type IdIncrement @entity {
+type IdIncrement @entity(immutable: false) {
     id: ID! # address
 
     autoIncrement: BigInt! # auto increment

@@ -7,11 +7,12 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "template": "mustache ../../config/$NETWORK.js subgraph.template.yaml > subgraph.yaml && mustache ../../config/$NETWORK.js mappings/utils/index.template.ts > mappings/utils/index.ts && mustache ../../config/$NETWORK.js mappings/pricing.template.ts > mappings/pricing.ts",
-    "auth": "graph auth --product hosted-service SUBGRAPH_ACCESS_TOKEN",
-    "codegen": "graph codegen subgraph.yaml",
+    "auth": "graph auth b1c0915e4552da271880ea28ed69b906",
+    "codegen": "graph codegen",
     "build": "graph build subgraph.yaml",
-    "deploy": "graph deploy --product hosted-service pancakeswap/exhange-eth",
+    "deploy": "graph deploy tesvolumedata",
     "deploy:polygon-zkevm": "graph deploy --studio exchange-v2-polygon-zkevm",
+    "prep:init": "graph auth --product hosted-service 1a0551abc888d0e5ffc1500c34b7ab19",
     "deploy:zksync-goerli": "graph deploy --studio graph deploy --studio exchange-v2-zksync-testnet",
     "deploy:opbnb": "graph deploy --node https://open-platform-ap.nodereal.io/$API_KEY/opbnb-mainnet-graph-indexer/ --ipfs https://api.thegraph.com/ipfs/ pancakeswap/exchange-v2"
   }

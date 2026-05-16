@@ -41,6 +41,7 @@ export function handleTeamPointIncrease(event: TeamPointIncrease): void {
   let team = Team.load(event.params.teamId.toString());
   if (team === null) {
     log.error("Error in contract, increased point when teamId: {} was not created.", [event.params.teamId.toString()]);
+    return;
   }
 
   let pointId = concat(
@@ -85,6 +86,7 @@ export function handleUserNew(event: UserNew): void {
   let team = Team.load(event.params.teamId.toString());
   if (team === null) {
     log.error("Error in contract, joined team when teamId: {} was not created.", [event.params.teamId.toString()]);
+    return;
   }
   team.totalUsers = team.totalUsers.plus(ONE_BI);
   team.save();
@@ -115,6 +117,7 @@ export function handleUserPause(event: UserPause): void {
   let user = User.load(event.params.userAddress.toHex());
   if (user === null) {
     log.error("Error in contract, paused user when userId: {} was not created.", [event.params.userAddress.toHex()]);
+    return;
   }
   user.isActive = false;
   user.updatedAt = event.block.timestamp;
@@ -124,6 +127,7 @@ export function handleUserPause(event: UserPause): void {
   let team = Team.load(event.params.teamId.toString());
   if (team === null) {
     log.error("Error in contract, paused user when teamId: {} was not created.", [event.params.teamId.toString()]);
+    return;
   }
   team.totalUsers = team.totalUsers.minus(ONE_BI);
   team.save();
@@ -133,6 +137,7 @@ export function handleUserReactivate(event: UserReactivate): void {
   let user = User.load(event.params.userAddress.toHex());
   if (user === null) {
     log.error("Error in contract, resumed user when userId: {} was not created.", [event.params.userAddress.toHex()]);
+    return;
   }
   user.isActive = true;
   user.nftAddress = event.params.nftAddress;
@@ -144,6 +149,7 @@ export function handleUserReactivate(event: UserReactivate): void {
   let team = Team.load(event.params.teamId.toString());
   if (team === null) {
     log.error("Error in contract, resumed user when teamId: {} was not created.", [event.params.teamId.toString()]);
+    return;
   }
   team.totalUsers = team.totalUsers.plus(ONE_BI);
   team.save();
@@ -156,6 +162,7 @@ export function handleUserChangeTeam(event: UserChangeTeam): void {
     log.error("Error in contract, changed team when (old) teamId: {} was not created.", [
       event.params.oldTeamId.toString(),
     ]);
+    return;
   }
   oldTeam.totalUsers = oldTeam.totalUsers.minus(ONE_BI);
   oldTeam.save();
@@ -166,6 +173,7 @@ export function handleUserChangeTeam(event: UserChangeTeam): void {
     log.error("Error in contract, changed team when (new) teamId: {} was not created.", [
       event.params.newTeamId.toString(),
     ]);
+    return;
   }
   newTeam.totalUsers = newTeam.totalUsers.plus(ONE_BI);
   newTeam.save();
@@ -174,6 +182,7 @@ export function handleUserChangeTeam(event: UserChangeTeam): void {
   let user = User.load(event.params.userAddress.toHex());
   if (user === null) {
     log.error("Error in contract, changed team when userId: {} was not created.", [event.params.userAddress.toHex()]);
+    return;
   }
   user.team = event.params.newTeamId.toString();
   user.save();
@@ -185,6 +194,7 @@ export function handleUserPointIncrease(event: UserPointIncrease): void {
     log.error("Error in contract, increased point when userId: {} was not created.", [
       event.params.userAddress.toHex(),
     ]);
+    return;
   }
 
   let pointId = concat(
@@ -205,18 +215,28 @@ export function handleUserPointIncrease(event: UserPointIncrease): void {
 }
 
 export function handleUserPointIncreaseMultiple(event: UserPointIncreaseMultiple): void {
-  event.params.userAddresses.forEach((userAddress: Address) => {
-    let user = User.load(userAddress.toHex());
+  let addresses = event.params.userAddresses;
+
+  for (let i = 0; i < addresses.length; i++) {
+    let userAddress = addresses[i];
+    let userId = userAddress.toHex();
+
+    let user = User.load(userId);
     if (user === null) {
-      log.error("Error in contract, increased point when userId: {} was not created.", [userAddress.toHex()]);
+      log.error("Error in contract, increased point when userId: {} was not created.", [userId]);
+      continue;
     }
 
-    let pointId = concat(
-      Bytes.fromI32(event.params.campaignId.toI32()),
-      Bytes.fromHexString(userAddress.toHex())
-    ).toHex();
+    // ID unik (recommended)
+    let pointId =
+      event.transaction.hash.toHex() +
+      "-" +
+      event.logIndex.toString() +
+      "-" +
+      i.toString();
+
     let point = new Point(pointId);
-    point.user = userAddress.toHex();
+    point.user = userId;
     point.points = event.params.numberPoints;
     point.campaignId = event.params.campaignId;
     point.hash = event.transaction.hash;
@@ -224,9 +244,10 @@ export function handleUserPointIncreaseMultiple(event: UserPointIncreaseMultiple
     point.timestamp = event.block.timestamp;
     point.save();
 
-    user.totalPoints = user.totalPoints.plus(point.points);
+    // update total points user
+    user.totalPoints = user.totalPoints.plus(event.params.numberPoints);
     user.save();
-  });
+  }
 }
 
 const getAutoIncrementId = (): BigInt => {

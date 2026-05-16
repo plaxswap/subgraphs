@@ -21,8 +21,46 @@ import {
 } from "./pricing";
 import { ADDRESS_ZERO, BI_18, convertTokenToDecimal, FACTORY_ADDRESS, ONE_BI, ZERO_BD } from "./utils";
 
+export function getPair(id: string): Pair {
+  let entity = Pair.load(id)
+  if (entity === null) {
+    throw new Error('Pair not found: ' + id)
+  }
+  return entity as Pair
+}
+
+export function getToken(id: string): Token {
+  let entity = Token.load(id)
+  if (entity === null) {
+    throw new Error('Token not found: ' + id)
+  }
+  return entity as Token
+}
+
+export function getBundle(): Bundle {
+  let entity = Bundle.load('1')
+  if (entity === null) {
+    entity = new Bundle('1')
+    entity.ethPrice = ZERO_BD
+    entity.save()
+  }
+  return entity as Bundle
+}
+
+export function getFactory(): PancakeFactory {
+  let entity = PancakeFactory.load(FACTORY_ADDRESS)
+  if (entity === null) {
+    throw new Error('Factory not found')
+  }
+  return entity as PancakeFactory
+}
+export function safeBD(value: BigDecimal | null): BigDecimal {
+  return value ? value : ZERO_BD
+}
 function isCompleteMint(mintId: string): boolean {
-  return MintEvent.load(mintId).sender !== null; // sufficient checks
+  let mint = MintEvent.load(mintId)
+  if (mint === null) return false
+  return mint.sender !== null
 }
 
 export function handleTransfer(event: Transfer): void {
@@ -32,7 +70,7 @@ export function handleTransfer(event: Transfer): void {
   }
 
   // get pair and load contract
-  let pair = Pair.load(event.address.toHex());
+  let pair = getPair(event.address.toHex());
 
   // liquidity token amount being transferred
   let value = convertTokenToDecimal(event.params.value, BI_18);
@@ -113,7 +151,7 @@ export function handleTransfer(event: Transfer): void {
     let burn: BurnEvent;
     if (burns.length > 0) {
       let currentBurn = BurnEvent.load(burns[burns.length - 1]);
-      if (currentBurn.needsComplete) {
+      if (currentBurn && currentBurn.needsComplete) {
         burn = currentBurn as BurnEvent;
       } else {
         burn = new BurnEvent(
@@ -143,6 +181,7 @@ export function handleTransfer(event: Transfer): void {
     // if this logical burn included a fee mint, account for this
     if (mints.length !== 0 && !isCompleteMint(mints[mints.length - 1])) {
       let mint = MintEvent.load(mints[mints.length - 1]);
+      if (mint === null) return
       burn.feeTo = mint.to;
       burn.feeLiquidity = mint.liquidity;
       // remove the logical mint
@@ -176,10 +215,10 @@ export function handleTransfer(event: Transfer): void {
 }
 
 export function handleSync(event: Sync): void {
-  let pair = Pair.load(event.address.toHex());
-  let token0 = Token.load(pair.token0);
-  let token1 = Token.load(pair.token1);
-  let pancake = PancakeFactory.load(FACTORY_ADDRESS);
+  let pair = getPair(event.address.toHex());
+  let token0 = getToken(pair.token0);
+  let token1 = getToken(pair.token1);
+  let pancake = getFactory();
 
   // reset factory liquidity by subtracting only tracked liquidity
   pancake.totalLiquidityETH = pancake.totalLiquidityETH.minus(pair.trackedReserveETH as BigDecimal);
@@ -196,7 +235,7 @@ export function handleSync(event: Sync): void {
   if (pair.reserve0.notEqual(ZERO_BD)) pair.token1Price = pair.reserve1.div(pair.reserve0);
   else pair.token1Price = ZERO_BD;
 
-  let bundle = Bundle.load("1");
+  let bundle = getBundle();
   bundle.ethPrice = getETHPriceInUSD();
   bundle.save();
 
@@ -248,14 +287,16 @@ export function handleSync(event: Sync): void {
 
 export function handleMint(event: Mint): void {
   let transaction = Transaction.load(event.transaction.hash.toHex());
+  if (!transaction) return
   let mints = transaction.mints;
   let mint = MintEvent.load(mints[mints.length - 1]);
+  if (mint === null) return
 
-  let pair = Pair.load(event.address.toHex());
-  let pancake = PancakeFactory.load(FACTORY_ADDRESS);
+  let pair = getPair(event.address.toHex());
+  let pancake = getFactory();
 
-  let token0 = Token.load(pair.token0);
-  let token1 = Token.load(pair.token1);
+  let token0 = getToken(pair.token0);
+  let token1 = getToken(pair.token1);
 
   // update exchange info (except balances, sync will cover that)
   let token0Amount = convertTokenToDecimal(event.params.amount0, token0.decimals);
@@ -266,10 +307,10 @@ export function handleMint(event: Mint): void {
   token1.totalTransactions = token1.totalTransactions.plus(ONE_BI);
 
   // get new amounts of USD and BNB for tracking
-  let bundle = Bundle.load("1");
-  let amountTotalUSD = token1.derivedETH
-    .times(token1Amount)
-    .plus(token0.derivedETH.times(token0Amount))
+  let bundle = getBundle();
+let amountTotalUSD = safeBD(token1.derivedETH)
+  .times(token1Amount)
+  .plus(safeBD(token0.derivedETH).times(token0Amount))
     .times(bundle.ethPrice);
 
   // update txn counts
@@ -304,13 +345,14 @@ export function handleBurn(event: Burn): void {
 
   let burns = transaction.burns;
   let burn = BurnEvent.load(burns[burns.length - 1]);
+  if (burn === null) return
 
-  let pair = Pair.load(event.address.toHex());
-  let pancake = PancakeFactory.load(FACTORY_ADDRESS);
+  let pair = getPair(event.address.toHex());
+  let pancake = getFactory();
 
   //update token info
-  let token0 = Token.load(pair.token0);
-  let token1 = Token.load(pair.token1);
+  let token0 = getToken(pair.token0);
+  let token1 = getToken(pair.token1);
   let token0Amount = convertTokenToDecimal(event.params.amount0, token0.decimals);
   let token1Amount = convertTokenToDecimal(event.params.amount1, token1.decimals);
 
@@ -319,11 +361,11 @@ export function handleBurn(event: Burn): void {
   token1.totalTransactions = token1.totalTransactions.plus(ONE_BI);
 
   // get new amounts of USD and BNB for tracking
-  let bundle = Bundle.load("1");
-  let amountTotalUSD = token1.derivedETH
-    .times(token1Amount)
-    .plus(token0.derivedETH.times(token0Amount))
-    .times(bundle.ethPrice);
+  let bundle = getBundle();
+  let amountTotalUSD = safeBD(token1.derivedETH)
+  .times(token1Amount)
+  .plus(safeBD(token0.derivedETH).times(token0Amount))
+  .times(bundle.ethPrice);
 
   // update txn counts
   pancake.totalTransactions = pancake.totalTransactions.plus(ONE_BI);
@@ -352,9 +394,9 @@ export function handleBurn(event: Burn): void {
 }
 
 export function handleSwap(event: Swap): void {
-  let pair = Pair.load(event.address.toHex());
-  let token0 = Token.load(pair.token0);
-  let token1 = Token.load(pair.token1);
+  let pair = getPair(event.address.toHex());
+  let token0 = getToken(pair.token0);
+  let token1 = getToken(pair.token1);
   let amount0In = convertTokenToDecimal(event.params.amount0In, token0.decimals);
   let amount1In = convertTokenToDecimal(event.params.amount1In, token1.decimals);
   let amount0Out = convertTokenToDecimal(event.params.amount0Out, token0.decimals);
@@ -365,10 +407,13 @@ export function handleSwap(event: Swap): void {
   let amount1Total = amount1Out.plus(amount1In);
 
   // BNB/USD prices
-  let bundle = Bundle.load("1");
+  let bundle = getBundle();
 
-  let derivedToken0AmountETH = token0.derivedETH.times(amount0Total);
-  let derivedToken1AmountETH = token1.derivedETH.times(amount1Total);
+  let derived0 = token0.derivedETH ? token0.derivedETH : BigDecimal.zero();
+let derived1 = token1.derivedETH ? token1.derivedETH : BigDecimal.zero();
+
+let derivedToken0AmountETH = (derived0 as BigDecimal).times(amount0Total as BigDecimal);
+let derivedToken1AmountETH = (derived1 as BigDecimal).times(amount1Total as BigDecimal);
 
   // get total amounts of derived USD and BNB for tracking
   let derivedAmountETH = derivedToken1AmountETH.plus(derivedToken0AmountETH).div(BigDecimal.fromString("2"));
@@ -434,7 +479,7 @@ export function handleSwap(event: Swap): void {
   pair.save();
 
   // update global values, only used tracked amounts for volume
-  let pancake = PancakeFactory.load(FACTORY_ADDRESS);
+  let pancake = getFactory();
   pancake.totalVolumeUSD = pancake.totalVolumeUSD.plus(trackedAmountUSD);
   pancake.totalVolumeETH = pancake.totalVolumeETH.plus(trackedAmountETH);
   pancake.untrackedVolumeUSD = pancake.untrackedVolumeUSD.plus(derivedAmountUSD);

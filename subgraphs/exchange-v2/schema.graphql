@@ -1,4 +1,4 @@
-type PancakeFactory @entity {
+type PancakeFactory @entity(immutable: false) {
   id: ID!
 
   "Total of pairs"
@@ -19,14 +19,14 @@ type PancakeFactory @entity {
   totalLiquidityETH: BigDecimal!
 }
 
-type Bundle @entity {
+type Bundle @entity(immutable: false) {
   id: ID!
 
   "ETH price, in USD"
   ethPrice: BigDecimal!
 }
 
-type Token @entity {
+type Token @entity(immutable: false) {
   id: ID!
 
   "Name"
@@ -59,7 +59,7 @@ type Token @entity {
   pairQuote: [Pair!]! @derivedFrom(field: "token1")
 }
 
-type Pair @entity {
+type Pair @entity(immutable: false) {
   id: ID!
 
   name: String!
@@ -96,19 +96,19 @@ type Pair @entity {
   swaps: [Swap!]! @derivedFrom(field: "pair")
 }
 
-type Transaction @entity {
+type Transaction @entity(immutable: false) {
   id: ID!
 
   block: BigInt!
   timestamp: BigInt!
   # This is not the reverse of Mint.transaction; it is only used to
   # track incomplete mints (similar for burns and swaps)
-  mints: [Mint]!
-  burns: [Burn]!
-  swaps: [Swap]!
+  mints: [Mint!]!
+  burns: [Burn!]!
+  swaps: [Swap!]!
 }
 
-type Mint @entity {
+type Mint @entity(immutable: false) {
   # transaction hash + "-" + index in mints Transaction array
   id: ID!
   transaction: Transaction!
@@ -134,7 +134,7 @@ type Mint @entity {
   feeLiquidity: BigDecimal
 }
 
-type Burn @entity {
+type Burn @entity(immutable: false) {
   # transaction hash + "-" + index in mints Transaction array
   id: ID!
   transaction: Transaction!
@@ -163,7 +163,7 @@ type Burn @entity {
   feeLiquidity: BigDecimal
 }
 
-type Swap @entity {
+type Swap @entity(immutable: false) {
   # transaction hash + "-" + index in swaps Transaction array
   id: ID!
   transaction: Transaction!
@@ -187,7 +187,7 @@ type Swap @entity {
   amountFeeUSD: BigDecimal!
 }
 
-type PancakeDayData @entity {
+type PancakeDayData @entity(immutable: false) {
   id: ID! # timestamp rounded to current day by dividing by 86400
 
   date: Int!
@@ -204,7 +204,7 @@ type PancakeDayData @entity {
   totalTransactions: BigInt!
 }
 
-type PairHourData @entity {
+type PairHourData @entity(immutable: false) {
   id: ID!
 
   hourStartUnix: Int! # unix timestamp for start of hour
@@ -227,7 +227,7 @@ type PairHourData @entity {
   hourlyTxns: BigInt!
 }
 
-type PairDayData @entity {
+type PairDayData @entity(immutable: false) {
   id: ID!
 
   date: Int!
@@ -252,7 +252,7 @@ type PairDayData @entity {
   dailyTxns: BigInt!
 }
 
-type TokenDayData @entity {
+type TokenDayData @entity(immutable: false) {
   id: ID!
 
   date: Int!

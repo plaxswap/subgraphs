@@ -7,7 +7,7 @@ import { Factory as FactoryContract } from "../../generated/templates/Pair/Facto
 
 export let ADDRESS_ZERO = "0x0000000000000000000000000000000000000000";
 // prettier-ignore
-export let FACTORY_ADDRESS = "0x02a84c1b3bbd7401a5f7fa98a384ebc70bb5749e";
+export let FACTORY_ADDRESS = "0x709e3C6b22993189327a8CFebD572b6cc459fe40";
 
 export let ZERO_BI = BigInt.fromI32(0);
 export let ONE_BI = BigInt.fromI32(1);
@@ -75,11 +75,12 @@ export function fetchTokenName(tokenAddress: Address): string {
 }
 
 export function fetchTokenDecimals(tokenAddress: Address): BigInt {
-  let contract = ERC20.bind(tokenAddress);
-  let decimalValue = null;
-  let decimalResult = contract.try_decimals();
+  let contract = ERC20.bind(tokenAddress)
+  let decimalResult = contract.try_decimals()
+
   if (!decimalResult.reverted) {
-    decimalValue = decimalResult.value;
+    return BigInt.fromI32(decimalResult.value)
   }
-  return BigInt.fromI32(decimalValue as i32);
+
+  return BigInt.zero()
 }

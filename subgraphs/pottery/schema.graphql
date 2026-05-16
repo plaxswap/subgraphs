@@ -7,7 +7,7 @@ enum PotteryVaultStatus {
 """
 PancakeSwap Pottery Vault
 """
-type Pottery @entity {
+type Pottery @entity(immutable: false) {
     id: ID!
 
     lastVaultAddress: String!
@@ -16,7 +16,7 @@ type Pottery @entity {
 """
 PancakeSwap Pottery Vault
 """
-type PotteryVault @entity {
+type PotteryVault @entity(immutable: false) {
     id: ID!
 
     lastRoundId: BigInt!
@@ -35,7 +35,7 @@ type PotteryVault @entity {
 """
 PancakeSwap Pottery Round
 """
-type PotteryVaultRound @entity {
+type PotteryVaultRound @entity(immutable: false) {
     id: ID!
 
     roundId: BigInt
@@ -54,7 +54,7 @@ type PotteryVaultRound @entity {
 """
 Many to many User PotteryVault
 """
-type UserPotteryVault @entity {
+type UserPotteryVault @entity(immutable: false) {
     #Set to user.id.concat(potteryVault.id)
     id: ID!
 
@@ -66,7 +66,7 @@ type UserPotteryVault @entity {
 """
 User
 """
-type User @entity {
+type User @entity(immutable: false) {
     id: ID!
 
     #Total shares possible to withdraw
@@ -80,7 +80,7 @@ type User @entity {
 """
 Withdrawal
 """
-type Withdrawal @entity {
+type Withdrawal @entity(immutable: false) {
     id: ID!
 
     #Shares possible to withdraw

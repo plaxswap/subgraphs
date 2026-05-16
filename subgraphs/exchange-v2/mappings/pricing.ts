@@ -4,9 +4,9 @@ import { Bundle, Pair, Token } from "../generated/schema";
 import { ADDRESS_ZERO, factoryContract, ONE_BD, ZERO_BD } from "./utils";
 
 // prettier-ignore
-let WETH_ADDRESS = "0x82af49447d8a07e3bd95bd0d56f35241523fbab1";
+let WETH_ADDRESS = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
 // prettier-ignore
-let WETH_USDT_PAIR = "0xa59bd260f9707ea44551c510f714ccd482ec75d8";
+let WETH_USDT_PAIR = "0x32f7392d7CF0Be17229006D371f02508D3B33866";
 // prettier-ignore
 let WETH_USDC_PAIR = "0x0000000000000000000000000000000000000000";
 
@@ -35,7 +35,7 @@ export function getETHPriceInUSD(): BigDecimal {
 
 // token where amounts should contribute to tracked volume and liquidity
 // prettier-ignore
-let WHITELIST: string[] = "0x82af49447d8a07e3bd95bd0d56f35241523fbab1,0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9,0xaf88d065e77c8cc2239327c5edb3a432268e5831,0xff970a61a04b1ca14834a43f5de4533ebddb5cc8,0x912ce59144191c1204e64559fe8253a0e49e6548,0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f,0xda10009cbd5d07dd0cecc66161fc93d7c9000da1".split(",");
+let WHITELIST: string[] = "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270,0x9C9e5fD8bbc25984B178FdCE6117Defa39d2db39,0xc2132D05D31c914a87C6611C10748AEb04B58e8F,0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174,0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063,0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6,0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619".split(",");
 
 // minimum liquidity for price to get tracked
 let MINIMUM_LIQUIDITY_THRESHOLD_ETH = BigDecimal.fromString("0");
@@ -53,13 +53,16 @@ export function findEthPerToken(token: Token): BigDecimal {
     let pairAddress = factoryContract.getPair(Address.fromString(token.id), Address.fromString(WHITELIST[i]));
     if (pairAddress.toHex() != ADDRESS_ZERO) {
       let pair = Pair.load(pairAddress.toHex());
+      if (pair === null) continue
       if (pair.token0 == token.id && pair.reserveETH.gt(MINIMUM_LIQUIDITY_THRESHOLD_ETH)) {
         let token1 = Token.load(pair.token1);
-        return pair.token1Price.times(token1.derivedETH as BigDecimal); // return token1 per our token * BNB per token 1
+        if (token1 === null) continue
+        return (pair.token1Price as BigDecimal).times(token1.derivedETH as BigDecimal); // return token1 per our token * BNB per token 1
       }
       if (pair.token1 == token.id && pair.reserveETH.gt(MINIMUM_LIQUIDITY_THRESHOLD_ETH)) {
         let token0 = Token.load(pair.token0);
-        return pair.token0Price.times(token0.derivedETH as BigDecimal); // return token0 per our token * BNB per token 0
+        if (token0 === null) continue
+        return (pair.token0Price as BigDecimal).times(token0.derivedETH as BigDecimal); // return token0 per our token * BNB per token 0
       }
     }
   }
@@ -78,8 +81,8 @@ export function getTrackedFeeVolumeUSD(
   tokenAmount1: BigDecimal,
   token1: Token
 ): BigDecimal {
-  let price0 = token0.derivedETH.times(bundle.ethPrice);
-  let price1 = token1.derivedETH.times(bundle.ethPrice);
+  let price0 = (token0.derivedETH as BigDecimal).times(bundle.ethPrice);
+  let price1 = (token1.derivedETH as BigDecimal).times(bundle.ethPrice);
 
   // both are whitelist tokens, take average of both amounts
   if (WHITELIST.includes(token0.id) && WHITELIST.includes(token1.id)) {
@@ -109,8 +112,8 @@ export function getTrackedVolumeUSD(
   tokenAmount1: BigDecimal,
   token1: Token
 ): BigDecimal {
-  let price0 = token0.derivedETH.times(bundle.ethPrice);
-  let price1 = token1.derivedETH.times(bundle.ethPrice);
+  let price0 = (token0.derivedETH as BigDecimal).times(bundle.ethPrice);
+  let price1 = (token1.derivedETH as BigDecimal).times(bundle.ethPrice);
 
   // both are whitelist tokens, take average of both amounts
   if (WHITELIST.includes(token0.id) && WHITELIST.includes(token1.id)) {
@@ -144,8 +147,13 @@ export function getTrackedLiquidityUSD(
   tokenAmount1: BigDecimal,
   token1: Token
 ): BigDecimal {
-  let price0 = token0.derivedETH.times(bundle.ethPrice);
-  let price1 = token1.derivedETH.times(bundle.ethPrice);
+  let b = bundle.ethPrice
+
+  let d0 = token0.derivedETH ? token0.derivedETH : ZERO_BD
+  let d1 = token1.derivedETH ? token1.derivedETH : ZERO_BD
+
+  let price0 = (d0 as BigDecimal).times(b as BigDecimal)
+let price1 = (d1 as BigDecimal).times(b as BigDecimal)
 
   // both are whitelist tokens, take average of both amounts
   if (WHITELIST.includes(token0.id) && WHITELIST.includes(token1.id)) {

@@ -8,9 +8,9 @@ export let ADDRESS_ZERO = Address.fromString("0x00000000000000000000000000000000
 
 export function getOrCreatePottery(): Pottery {
   //Pottery address as id
-  let entity = Pottery.load("0x01871991587d5671f3A2d4E2BcDC22F4E026396e");
+  let entity = Pottery.load("0xad7c216Fa5aF3521861505e2e71017c41D0e4A3d");
   if (entity === null) {
-    entity = new Pottery("0x01871991587d5671f3A2d4E2BcDC22F4E026396e");
+    entity = new Pottery("0xad7c216Fa5aF3521861505e2e71017c41D0e4A3d");
     entity.lastVaultAddress = "";
     entity.save();
   }
